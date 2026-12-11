@@ -94,6 +94,24 @@ public final class ApplicationTest {
         execute("quit");
     }
 
+    @Test(timeout = 1000) public void deadline_command_assigns_a_due_date() throws IOException {
+        execute("add project todos");
+        execute("add task todos Buy milk");
+        execute("add task todos Buy bread");
+
+        execute("deadline 1 2026-12-15");
+
+        execute("show");
+        readLines(
+                "todos",
+                "    [ ] 1: Buy milk due:2026-12-15",
+                "    [ ] 2: Buy bread",
+                ""
+        );
+
+        execute("quit");
+    }
+
     private void execute(String command) throws IOException {
         read(PROMPT);
         write(command);

@@ -2,6 +2,7 @@ package com.codurance.training.tasks;
 
 import com.codurance.training.tasks.console.SystemClock;
 import com.codurance.training.tasks.domain.Clock;
+import com.codurance.training.tasks.domain.Deadline;
 import com.codurance.training.tasks.domain.Project;
 import com.codurance.training.tasks.domain.ProjectName;
 import com.codurance.training.tasks.domain.Task;
@@ -74,6 +75,9 @@ public final class TaskList {
             case "uncheck":
                 uncheck(commandRest[1]);
                 break;
+            case "deadline":
+                deadline(commandRest[1]);
+                break;
             case "help":
                 help();
                 break;
@@ -87,10 +91,19 @@ public final class TaskList {
         for (Project project : catalog.projects()) {
             out.println(project.name().value());
             for (Task task : project.tasks()) {
-                out.printf("    [%c] %s: %s%n", (task.isDone() ? 'x' : ' '), task.id().value(), task.description().value());
+                printTask(task);
             }
             out.println();
         }
+    }
+
+    private void printTask(Task task) {
+        StringBuilder line = new StringBuilder();
+        line.append(String.format("    [%c] %s: %s", (task.isDone() ? 'x' : ' '), task.id().value(), task.description().value()));
+        if (task.hasDeadline()) {
+            line.append(" due:").append(task.deadline().get().toString());
+        }
+        out.println(line.toString());
     }
 
     private void add(String commandLine) {
@@ -139,6 +152,18 @@ public final class TaskList {
         }
     }
 
+    private void deadline(String commandLine) {
+        String[] parts = commandLine.split(" ", 2);
+        try {
+            TaskId id = new TaskId(parts[0]);
+            Deadline deadline = new Deadline(parts[1]);
+            catalog.assignDeadline(id, deadline);
+        } catch (UnknownTaskException e) {
+            out.printf("Could not find a task with an ID of %s.", parts[0]);
+            out.println();
+        }
+    }
+
     private void help() {
         out.println("Commands:");
         out.println("  show");
@@ -146,6 +171,7 @@ public final class TaskList {
         out.println("  add task <project name> <task description>");
         out.println("  check <task ID>");
         out.println("  uncheck <task ID>");
+        out.println("  deadline <task ID> <date>");
         out.println();
     }
 
