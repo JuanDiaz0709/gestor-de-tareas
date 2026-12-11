@@ -87,6 +87,9 @@ public final class TaskList {
             case "today":
                 today();
                 break;
+            case "delete":
+                delete(commandRest[1]);
+                break;
             case "help":
                 help();
                 break;
@@ -202,6 +205,18 @@ public final class TaskList {
         }
     }
 
+    private void delete(String idString) {
+        try {
+            catalog.deleteTask(new TaskId(idString));
+        } catch (IllegalArgumentException e) {
+            out.printf("Invalid task id: \"%s\". Task ids must be alphanumeric without spaces or special characters.", idString);
+            out.println();
+        } catch (UnknownTaskException e) {
+            out.printf("Could not find a task with an ID of %s.", idString);
+            out.println();
+        }
+    }
+
     private void help() {
         out.println("Commands:");
         out.println("  show");
@@ -211,6 +226,7 @@ public final class TaskList {
         out.println("  uncheck <task ID>");
         out.println("  deadline <task ID> <date>");
         out.println("  today");
+        out.println("  delete <task ID>");
         out.println();
     }
 

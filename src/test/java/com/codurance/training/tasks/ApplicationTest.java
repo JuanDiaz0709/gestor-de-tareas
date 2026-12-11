@@ -176,6 +176,26 @@ public final class ApplicationTest {
         execute("quit");
     }
 
+    @Test(timeout = 1000) public void delete_removes_task_by_id() throws IOException {
+        execute("add project todos");
+        execute("add task todos t1 Buy milk");
+        execute("add task todos t2 Buy bread");
+
+        execute("delete t1");
+
+        execute("show");
+        readLines(
+                "todos",
+                "    [ ] t2: Buy bread",
+                ""
+        );
+
+        execute("delete missing");
+        readLines("Could not find a task with an ID of missing.");
+
+        execute("quit");
+    }
+
     private void execute(String command) throws IOException {
         read(PROMPT);
         write(command);
