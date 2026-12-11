@@ -67,8 +67,8 @@ public final class ApplicationTest {
         execute("show");
 
         execute("add project secrets");
-        execute("add task secrets Eat more donuts.");
-        execute("add task secrets Destroy all humans.");
+        execute("add task secrets 1 Eat more donuts.");
+        execute("add task secrets 2 Destroy all humans.");
 
         execute("show");
         readLines(
@@ -79,12 +79,12 @@ public final class ApplicationTest {
         );
 
         execute("add project training");
-        execute("add task training Four Elements of Simple Design");
-        execute("add task training SOLID");
-        execute("add task training Coupling and Cohesion");
-        execute("add task training Primitive Obsession");
-        execute("add task training Outside-In TDD");
-        execute("add task training Interaction-Driven Design");
+        execute("add task training 3 Four Elements of Simple Design");
+        execute("add task training 4 SOLID");
+        execute("add task training 5 Coupling and Cohesion");
+        execute("add task training 6 Primitive Obsession");
+        execute("add task training 7 Outside-In TDD");
+        execute("add task training 8 Interaction-Driven Design");
 
         execute("check 1");
         execute("check 3");
@@ -112,16 +112,16 @@ public final class ApplicationTest {
 
     @Test(timeout = 1000) public void deadline_command_assigns_a_due_date() throws IOException {
         execute("add project todos");
-        execute("add task todos Buy milk");
-        execute("add task todos Buy bread");
+        execute("add task todos t1 Buy milk");
+        execute("add task todos t2 Buy bread");
 
-        execute("deadline 1 2026-12-15");
+        execute("deadline t1 2026-12-15");
 
         execute("show");
         readLines(
                 "todos",
-                "    [ ] 1: Buy milk due:2026-12-15",
-                "    [ ] 2: Buy bread",
+                "    [ ] t1: Buy milk due:2026-12-15",
+                "    [ ] t2: Buy bread",
                 ""
         );
 
@@ -130,19 +130,46 @@ public final class ApplicationTest {
 
     @Test(timeout = 1000) public void today_shows_pending_tasks_due_today() throws IOException {
         execute("add project todos");
-        execute("add task todos Buy milk");
-        execute("add task todos Buy bread");
-        execute("add task todos Pay bills");
+        execute("add task todos t1 Buy milk");
+        execute("add task todos t2 Buy bread");
+        execute("add task todos t3 Pay bills");
 
-        execute("deadline 1 2026-12-11");
-        execute("deadline 2 2026-12-15");
-        execute("deadline 3 2026-12-11");
-        execute("check 3");
+        execute("deadline t1 2026-12-11");
+        execute("deadline t2 2026-12-15");
+        execute("deadline t3 2026-12-11");
+        execute("check t3");
 
         execute("today");
         readLines(
                 "todos",
-                "    [ ] 1: Buy milk due:2026-12-11",
+                "    [ ] t1: Buy milk due:2026-12-11",
+                ""
+        );
+
+        execute("quit");
+    }
+
+    @Test(timeout = 1000) public void custom_ids_are_supported_and_validated() throws IOException {
+        execute("add project demo");
+        execute("add task demo myTask1 Do something");
+
+        execute("show");
+        readLines(
+                "demo",
+                "    [ ] myTask1: Do something",
+                ""
+        );
+
+        execute("add task demo bad!id Invalid");
+        readLines("Invalid task id: \"bad!id\". Task ids must be alphanumeric without spaces or special characters.");
+
+        execute("add task demo myTask2 Valid again");
+        execute("check myTask2");
+        execute("show");
+        readLines(
+                "demo",
+                "    [ ] myTask1: Do something",
+                "    [x] myTask2: Valid again",
                 ""
         );
 

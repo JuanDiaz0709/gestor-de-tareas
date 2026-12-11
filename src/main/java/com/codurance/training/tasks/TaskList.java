@@ -3,6 +3,7 @@ package com.codurance.training.tasks;
 import com.codurance.training.tasks.console.SystemClock;
 import com.codurance.training.tasks.domain.Clock;
 import com.codurance.training.tasks.domain.Deadline;
+import com.codurance.training.tasks.domain.DuplicateTaskIdException;
 import com.codurance.training.tasks.domain.Project;
 import com.codurance.training.tasks.domain.ProjectName;
 import com.codurance.training.tasks.domain.Task;
@@ -30,7 +31,6 @@ public final class TaskList {
     private final BufferedReader in;
     private final PrintWriter out;
     private final TaskCatalog catalog;
-    private long lastId = 0;
 
     public static void main(String[] args) throws Exception {
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
@@ -121,8 +121,8 @@ public final class TaskList {
         if (subcommand.equals("project")) {
             addProject(subcommandRest[1]);
         } else if (subcommand.equals("task")) {
-            String[] projectTask = subcommandRest[1].split(" ", 2);
-            addTask(projectTask[0], projectTask[1]);
+            String[] projectTask = subcommandRest[1].split(" ", 3);
+            addTask(projectTask[0], projectTask[1], projectTask[2]);
         }
     }
 
@@ -130,11 +130,17 @@ public final class TaskList {
         catalog.addProject(new ProjectName(name));
     }
 
-    private void addTask(String project, String description) {
+    private void addTask(String project, String id, String description) {
         try {
-            catalog.addTask(new ProjectName(project), nextId(), new TaskDescription(description));
+            catalog.addTask(new ProjectName(project), new TaskId(id), new TaskDescription(description));
         } catch (UnknownProjectException e) {
             out.printf("Could not find a project with the name \"%s\".", project);
+            out.println();
+        } catch (IllegalArgumentException e) {
+            out.printf("Invalid task id: \"%s\". Task ids must be alphanumeric without spaces or special characters.", id);
+            out.println();
+        } catch (DuplicateTaskIdException e) {
+            out.printf("Task id \"%s\" already exists.", id);
             out.println();
         }
     }
@@ -155,6 +161,9 @@ public final class TaskList {
             } else {
                 catalog.markPending(id);
             }
+        } catch (IllegalArgumentException e) {
+            out.printf("Invalid task id: \"%s\". Task ids must be alphanumeric without spaces or special characters.", idString);
+            out.println();
         } catch (UnknownTaskException e) {
             out.printf("Could not find a task with an ID of %s.", idString);
             out.println();
@@ -167,6 +176,9 @@ public final class TaskList {
             TaskId id = new TaskId(parts[0]);
             Deadline deadline = new Deadline(parts[1]);
             catalog.assignDeadline(id, deadline);
+        } catch (IllegalArgumentException e) {
+            out.printf("Invalid task id: \"%s\". Task ids must be alphanumeric without spaces or special characters.", parts[0]);
+            out.println();
         } catch (UnknownTaskException e) {
             out.printf("Could not find a task with an ID of %s.", parts[0]);
             out.println();
@@ -194,7 +206,7 @@ public final class TaskList {
         out.println("Commands:");
         out.println("  show");
         out.println("  add project <project name>");
-        out.println("  add task <project name> <task description>");
+        out.println("  add task <project name> <task ID> <task description>");
         out.println("  check <task ID>");
         out.println("  uncheck <task ID>");
         out.println("  deadline <task ID> <date>");
@@ -205,9 +217,5 @@ public final class TaskList {
     private void error(String command) {
         out.printf("I don't know what the command \"%s\" is.", command);
         out.println();
-    }
-
-    private TaskId nextId() {
-        return new TaskId(String.valueOf(++lastId));
     }
 }
