@@ -1,28 +1,44 @@
 package com.codurance.training.tasks;
 
+import com.codurance.training.tasks.console.SystemClock;
+import com.codurance.training.tasks.domain.Clock;
+import com.codurance.training.tasks.domain.Project;
+import com.codurance.training.tasks.domain.ProjectName;
+import com.codurance.training.tasks.domain.Task;
+import com.codurance.training.tasks.domain.TaskCatalog;
+import com.codurance.training.tasks.domain.TaskDescription;
+import com.codurance.training.tasks.domain.TaskId;
+import com.codurance.training.tasks.domain.UnknownProjectException;
+import com.codurance.training.tasks.domain.UnknownTaskException;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.util.List;
-import java.util.Map;
 
 public final class TaskList {
     private static final String QUIT = "quit";
 
     private final BufferedReader in;
     private final PrintWriter out;
-    private final TaskService service = new TaskService();
+    private final TaskCatalog catalog;
+    private long lastId = 0;
 
     public static void main(String[] args) throws Exception {
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
         PrintWriter out = new PrintWriter(System.out);
-        new TaskList(in, out).run();
+        new TaskList(in, out, new SystemClock()).run();
     }
 
     public TaskList(BufferedReader reader, PrintWriter writer) {
+        this(reader, writer, new SystemClock());
+    }
+
+    public TaskList(BufferedReader reader, PrintWriter writer, Clock clock) {
         this.in = reader;
         this.out = writer;
+        this.catalog = new TaskCatalog(clock);
     }
 
     public void run() {
@@ -68,10 +84,10 @@ public final class TaskList {
     }
 
     private void show() {
-        for (Map.Entry<String, List<Task>> project : service.projects().entrySet()) {
-            out.println(project.getKey());
-            for (Task task : project.getValue()) {
-                out.printf("    [%c] %d: %s%n", (task.isDone() ? 'x' : ' '), task.getId(), task.getDescription());
+        for (Project project : catalog.projects()) {
+            out.println(project.name().value());
+            for (Task task : project.tasks()) {
+                out.printf("    [%c] %s: %s%n", (task.isDone() ? 'x' : ' '), task.id().value(), task.description().value());
             }
             out.println();
         }
@@ -81,26 +97,43 @@ public final class TaskList {
         String[] subcommandRest = commandLine.split(" ", 2);
         String subcommand = subcommandRest[0];
         if (subcommand.equals("project")) {
-            service.addProject(subcommandRest[1]);
+            addProject(subcommandRest[1]);
         } else if (subcommand.equals("task")) {
             String[] projectTask = subcommandRest[1].split(" ", 2);
-            boolean added = service.addTask(projectTask[0], projectTask[1]);
-            if (!added) {
-                out.printf("Could not find a project with the name \"%s\".", projectTask[0]);
-                out.println();
-            }
+            addTask(projectTask[0], projectTask[1]);
         }
     }
 
-    private void check(String idString) {
-        if (!service.setDone(idString, true)) {
-            out.printf("Could not find a task with an ID of %s.", idString);
+    private void addProject(String name) {
+        catalog.addProject(new ProjectName(name));
+    }
+
+    private void addTask(String project, String description) {
+        try {
+            catalog.addTask(new ProjectName(project), nextId(), new TaskDescription(description));
+        } catch (UnknownProjectException e) {
+            out.printf("Could not find a project with the name \"%s\".", project);
             out.println();
         }
     }
 
+    private void check(String idString) {
+        setDone(idString, true);
+    }
+
     private void uncheck(String idString) {
-        if (!service.setDone(idString, false)) {
+        setDone(idString, false);
+    }
+
+    private void setDone(String idString, boolean done) {
+        try {
+            TaskId id = new TaskId(idString);
+            if (done) {
+                catalog.markDone(id);
+            } else {
+                catalog.markPending(id);
+            }
+        } catch (UnknownTaskException e) {
             out.printf("Could not find a task with an ID of %s.", idString);
             out.println();
         }
@@ -119,5 +152,9 @@ public final class TaskList {
     private void error(String command) {
         out.printf("I don't know what the command \"%s\" is.", command);
         out.println();
+    }
+
+    private TaskId nextId() {
+        return new TaskId(String.valueOf(++lastId));
     }
 }
