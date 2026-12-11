@@ -70,7 +70,7 @@ public final class TaskList {
         String command = commandRest[0];
         switch (command) {
             case "show":
-                show();
+                viewByProject();
                 break;
             case "add":
                 add(commandRest[1]);
@@ -90,6 +90,9 @@ public final class TaskList {
             case "delete":
                 delete(commandRest[1]);
                 break;
+            case "view":
+                view(commandRest[1]);
+                break;
             case "help":
                 help();
                 break;
@@ -99,11 +102,59 @@ public final class TaskList {
         }
     }
 
-    private void show() {
+    private void view(String commandLine) {
+        if ("by project".equals(commandLine)) {
+            viewByProject();
+        } else if ("by date".equals(commandLine)) {
+            viewByDate();
+        } else if ("by deadline".equals(commandLine)) {
+            viewByDeadline();
+        } else {
+            error("view " + commandLine);
+        }
+    }
+
+    private void viewByProject() {
         for (Project project : catalog.projects()) {
             out.println(project.name().value());
             for (Task task : project.tasks()) {
                 printTask(task);
+            }
+            out.println();
+        }
+    }
+
+    private void viewByDate() {
+        Map<String, List<TaskEntry>> byDate = new LinkedHashMap<String, List<TaskEntry>>();
+        for (TaskEntry entry : catalog.tasksByDate()) {
+            String key = entry.task().createdOn().toString();
+            if (!byDate.containsKey(key)) {
+                byDate.put(key, new ArrayList<TaskEntry>());
+            }
+            byDate.get(key).add(entry);
+        }
+        for (Map.Entry<String, List<TaskEntry>> group : byDate.entrySet()) {
+            out.println(group.getKey());
+            for (TaskEntry entry : group.getValue()) {
+                printTaskWithProject(entry);
+            }
+            out.println();
+        }
+    }
+
+    private void viewByDeadline() {
+        Map<String, List<TaskEntry>> groups = new LinkedHashMap<String, List<TaskEntry>>();
+        for (TaskEntry entry : catalog.tasksByDeadline()) {
+            String key = entry.task().hasDeadline() ? entry.task().deadline().get().toString() : "No deadline";
+            if (!groups.containsKey(key)) {
+                groups.put(key, new ArrayList<TaskEntry>());
+            }
+            groups.get(key).add(entry);
+        }
+        for (Map.Entry<String, List<TaskEntry>> group : groups.entrySet()) {
+            out.println(group.getKey());
+            for (TaskEntry entry : group.getValue()) {
+                printTaskWithProject(entry);
             }
             out.println();
         }
@@ -114,6 +165,19 @@ public final class TaskList {
         line.append(String.format("    [%c] %s: %s", (task.isDone() ? 'x' : ' '), task.id().value(), task.description().value()));
         if (task.hasDeadline()) {
             line.append(" due:").append(task.deadline().get().toString());
+        }
+        out.println(line.toString());
+    }
+
+    private void printTaskWithProject(TaskEntry entry) {
+        StringBuilder line = new StringBuilder();
+        line.append(String.format("    [%c] %s: %s (%s)",
+                (entry.task().isDone() ? 'x' : ' '),
+                entry.task().id().value(),
+                entry.task().description().value(),
+                entry.project().value()));
+        if (entry.task().hasDeadline()) {
+            line.append(" due:").append(entry.task().deadline().get().toString());
         }
         out.println(line.toString());
     }
@@ -219,7 +283,9 @@ public final class TaskList {
 
     private void help() {
         out.println("Commands:");
-        out.println("  show");
+        out.println("  view by project");
+        out.println("  view by date");
+        out.println("  view by deadline");
         out.println("  add project <project name>");
         out.println("  add task <project name> <task ID> <task description>");
         out.println("  check <task ID>");

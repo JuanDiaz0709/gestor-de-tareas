@@ -196,6 +196,52 @@ public final class ApplicationTest {
         execute("quit");
     }
 
+    @Test(timeout = 1000) public void view_by_project_date_and_deadline() throws IOException {
+        execute("add project secrets");
+        execute("add task secrets t1 Eat more donuts.");
+        execute("add task secrets t2 Destroy all humans.");
+        execute("add project training");
+        execute("add task training t3 Four Elements of Simple Design");
+
+        execute("deadline t2 2026-12-15");
+        execute("deadline t3 2026-12-11");
+
+        execute("view by project");
+        readLines(
+                "secrets",
+                "    [ ] t1: Eat more donuts.",
+                "    [ ] t2: Destroy all humans. due:2026-12-15",
+                "",
+                "training",
+                "    [ ] t3: Four Elements of Simple Design due:2026-12-11",
+                ""
+        );
+
+        execute("view by deadline");
+        readLines(
+                "2026-12-11",
+                "    [ ] t3: Four Elements of Simple Design (training) due:2026-12-11",
+                "",
+                "2026-12-15",
+                "    [ ] t2: Destroy all humans. (secrets) due:2026-12-15",
+                "",
+                "No deadline",
+                "    [ ] t1: Eat more donuts. (secrets)",
+                ""
+        );
+
+        execute("view by date");
+        readLines(
+                "2026-12-11",
+                "    [ ] t1: Eat more donuts. (secrets)",
+                "    [ ] t2: Destroy all humans. (secrets) due:2026-12-15",
+                "    [ ] t3: Four Elements of Simple Design (training) due:2026-12-11",
+                ""
+        );
+
+        execute("quit");
+    }
+
     private void execute(String command) throws IOException {
         read(PROMPT);
         write(command);
