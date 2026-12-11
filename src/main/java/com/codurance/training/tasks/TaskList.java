@@ -239,13 +239,24 @@ public final class TaskList {
 
     private void deadline(String commandLine) {
         String[] parts = commandLine.split(" ", 2);
+        TaskId id;
         try {
-            TaskId id = new TaskId(parts[0]);
-            Deadline deadline = new Deadline(parts[1]);
-            catalog.assignDeadline(id, deadline);
+            id = new TaskId(parts[0]);
         } catch (IllegalArgumentException e) {
             out.printf("Invalid task id: \"%s\". Task ids must be alphanumeric without spaces or special characters.", parts[0]);
             out.println();
+            return;
+        }
+        Deadline deadline;
+        try {
+            deadline = new Deadline(parts[1]);
+        } catch (IllegalArgumentException e) {
+            out.printf("Invalid deadline: \"%s\". Use format yyyy-MM-dd.", parts[1]);
+            out.println();
+            return;
+        }
+        try {
+            catalog.assignDeadline(id, deadline);
         } catch (UnknownTaskException e) {
             out.printf("Could not find a task with an ID of %s.", parts[0]);
             out.println();
