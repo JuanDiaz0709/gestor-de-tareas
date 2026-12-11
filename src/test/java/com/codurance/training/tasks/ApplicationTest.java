@@ -6,6 +6,7 @@ import java.io.InputStreamReader;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
 import java.io.PrintWriter;
+import java.time.LocalDate;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -16,6 +17,8 @@ import static org.hamcrest.Matchers.is;
 
 public final class ApplicationTest {
     public static final String PROMPT = "> ";
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 11);
+
     private final PipedOutputStream inStream = new PipedOutputStream();
     private final PrintWriter inWriter = new PrintWriter(inStream, true);
 
@@ -27,8 +30,21 @@ public final class ApplicationTest {
     public ApplicationTest() throws IOException {
         BufferedReader in = new BufferedReader(new InputStreamReader(new PipedInputStream(inStream)));
         PrintWriter out = new PrintWriter(new PipedOutputStream(outStream), true);
-        TaskList taskList = new TaskList(in, out);
+        TaskList taskList = new TaskList(in, out, new FixedClock(TODAY));
         applicationThread = new Thread(taskList::run);
+    }
+
+    private static final class FixedClock implements com.codurance.training.tasks.domain.Clock {
+        private final LocalDate today;
+
+        private FixedClock(LocalDate today) {
+            this.today = today;
+        }
+
+        @Override
+        public LocalDate today() {
+            return today;
+        }
     }
 
     @Before public void start_the_application() {
@@ -106,6 +122,27 @@ public final class ApplicationTest {
                 "todos",
                 "    [ ] 1: Buy milk due:2026-12-15",
                 "    [ ] 2: Buy bread",
+                ""
+        );
+
+        execute("quit");
+    }
+
+    @Test(timeout = 1000) public void today_shows_pending_tasks_due_today() throws IOException {
+        execute("add project todos");
+        execute("add task todos Buy milk");
+        execute("add task todos Buy bread");
+        execute("add task todos Pay bills");
+
+        execute("deadline 1 2026-12-11");
+        execute("deadline 2 2026-12-15");
+        execute("deadline 3 2026-12-11");
+        execute("check 3");
+
+        execute("today");
+        readLines(
+                "todos",
+                "    [ ] 1: Buy milk due:2026-12-11",
                 ""
         );
 

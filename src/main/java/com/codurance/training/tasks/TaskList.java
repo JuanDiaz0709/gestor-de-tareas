@@ -8,9 +8,15 @@ import com.codurance.training.tasks.domain.ProjectName;
 import com.codurance.training.tasks.domain.Task;
 import com.codurance.training.tasks.domain.TaskCatalog;
 import com.codurance.training.tasks.domain.TaskDescription;
+import com.codurance.training.tasks.domain.TaskEntry;
 import com.codurance.training.tasks.domain.TaskId;
 import com.codurance.training.tasks.domain.UnknownProjectException;
 import com.codurance.training.tasks.domain.UnknownTaskException;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -77,6 +83,9 @@ public final class TaskList {
                 break;
             case "deadline":
                 deadline(commandRest[1]);
+                break;
+            case "today":
+                today();
                 break;
             case "help":
                 help();
@@ -164,6 +173,23 @@ public final class TaskList {
         }
     }
 
+    private void today() {
+        Map<ProjectName, List<Task>> byProject = new LinkedHashMap<ProjectName, List<Task>>();
+        for (TaskEntry entry : catalog.tasksDueToday()) {
+            if (!byProject.containsKey(entry.project())) {
+                byProject.put(entry.project(), new ArrayList<Task>());
+            }
+            byProject.get(entry.project()).add(entry.task());
+        }
+        for (Map.Entry<ProjectName, List<Task>> project : byProject.entrySet()) {
+            out.println(project.getKey().value());
+            for (Task task : project.getValue()) {
+                printTask(task);
+            }
+            out.println();
+        }
+    }
+
     private void help() {
         out.println("Commands:");
         out.println("  show");
@@ -172,6 +198,7 @@ public final class TaskList {
         out.println("  check <task ID>");
         out.println("  uncheck <task ID>");
         out.println("  deadline <task ID> <date>");
+        out.println("  today");
         out.println();
     }
 
