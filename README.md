@@ -73,3 +73,5 @@ Los DTOs/registros no se mezclan con comportamiento: la salida se construye en l
 - `DomainTest`: pruebas unitarias del modelo de dominio (validación de `TaskId`, `Deadline`, reglas de catálogo).
 
 Resultado: suite en verde.
+
+Repositorio: https://github.com/JuanDiaz0709/gestor-de-tareas
